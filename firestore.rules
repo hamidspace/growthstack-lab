@@ -1,0 +1,37 @@
+rules_version = '2';
+
+// The only collection the browser may write to is `leads`.
+// Every other path stays deny-all: the tools themselves are client-side and store nothing.
+// The lead panel only renders its form when VITE_ENABLE_LEAD_STORAGE is on and the
+// Firebase web config is present, so a default deploy never reaches these rules.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isValidLead(d) {
+      return d.keys().hasAll(['name', 'email', 'consent', 'createdAt', 'source'])
+        && d.keys().hasOnly(['name', 'email', 'consent', 'createdAt', 'source', 'website', 'message', 'context'])
+        && d.name is string
+        && d.name.size() >= 2
+        && d.name.size() <= 80
+        && d.email is string
+        && d.email.size() <= 120
+        && d.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
+        && d.consent == true
+        && d.createdAt is timestamp
+        && d.createdAt > request.time - duration.value(10, 'm')
+        && d.createdAt < request.time + duration.value(10, 'm')
+        && d.source in ['seo-audit', 'meta-rewriter', 'schema-generator', 'general']
+        && (!('website' in d) || (d.website is string && d.website.size() <= 200))
+        && (!('message' in d) || (d.message is string && d.message.size() <= 500))
+        && (!('context' in d) || (d.context is string && d.context.size() <= 200));
+    }
+
+    match /leads/{leadId} {
+      allow read, update, delete: if false;
+      allow create: if isValidLead(request.resource.data);
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
