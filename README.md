@@ -1,6 +1,6 @@
 # GrowthStack Lab
 
-**Live:** https://seoauditpro.web.app · **Repo:** https://github.com/hamid-digitalmarketer/seo-audit-pro (private)
+**Live:** https://seoauditpro.web.app · **Repo:** https://github.com/hamidspace/seo-audit-pro (private)
 
 ## Live
 
